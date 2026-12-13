@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#1f5f4a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="スピーク帖">
+<title>スピーク帖</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<style>
+:root{
+  --bg:#f6f4ef; --card:#ffffff; --ink:#1d2622; --sub:#5e6b65; --line:#e3ded3;
+  --main:#1f5f4a; --main2:#2f8a6b; --soft:#e4efe9; --warn:#b4542d; --rec:#c8372d;
+  --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;font-size:16px;line-height:1.55}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;
+  display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+header h1{font-size:18px;margin:0;letter-spacing:.04em}
+.streak{font-size:13px;color:var(--main);background:var(--soft);padding:4px 10px;border-radius:99px;font-weight:600}
+main{padding:14px 14px calc(90px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;
+  padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;border:0;background:none;padding:10px 0 12px;font-size:12px;color:var(--sub);font-family:inherit}
+nav button b{display:block;font-size:20px;line-height:1.2}
+nav button.on{color:var(--main);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.label{font-size:12px;color:var(--sub);font-weight:600;letter-spacing:.05em;margin-bottom:6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 12px;font-size:13px;font-family:inherit;color:var(--ink)}
+.chip.on{background:var(--main);color:#fff;border-color:var(--main)}
+.prompt-en,.hist .t,.plist span,.flash .en{overflow-wrap:anywhere}
+.prompt-en{font-size:19px;font-weight:700;line-height:1.45;margin:4px 0 10px}
+.hint{font-size:14px;color:var(--sub);background:#faf8f3;border-left:3px solid var(--main2);padding:8px 10px;border-radius:6px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:0;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;font-family:inherit;background:var(--main);color:#fff}
+.btn.sub{background:var(--soft);color:var(--main)}
+.btn.ghost{background:none;color:var(--main);border:1px solid var(--line)}
+.btn.danger{background:#fbeae4;color:var(--warn)}
+.btn.rec{background:var(--rec)}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45}
+.small{font-size:13px;color:var(--sub)}
+.timer{font-size:44px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:6px 0}
+.timer.think{color:var(--main2)}
+.timer.recording{color:var(--rec)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;background:var(--main2);width:0}
+.bar.over i{background:var(--warn)}
+.takes audio{width:100%;margin-top:6px}
+.take{padding:8px 0;border-top:1px dashed var(--line)}
+.take:first-child{border-top:0}
+.check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+.check:first-of-type{border-top:0}
+.check input{width:22px;height:22px;margin-top:2px;accent-color:var(--main);flex:none}
+textarea,input[type=text],input[type=number]{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;font-family:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:24px;color:var(--main)}
+.stat span{font-size:12px;color:var(--sub)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal div{aspect-ratio:1;border-radius:6px;background:#ece8df;font-size:10px;color:var(--sub);display:flex;align-items:center;justify-content:center}
+.cal div.d1{background:#bfdccf}.cal div.d2{background:#7fbea3;color:#fff}.cal div.d3{background:var(--main);color:#fff}
+.cal div.today{outline:2px solid var(--ink)}
+.hist{padding:10px 0;border-top:1px solid var(--line)}
+.hist:first-child{border-top:0}
+.hist .t{font-weight:600;font-size:14px}
+.tag{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;background:var(--soft);color:var(--main);margin-right:6px}
+.flash{text-align:center;padding:18px 8px}
+.flash .jp{font-size:21px;font-weight:700;margin-bottom:10px}
+.flash .en{font-size:18px;color:var(--main);min-height:28px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;
+  padding:10px 16px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;max-width:90%}
+.toast.show{opacity:1}
+.hide{display:none!important}
+details summary{cursor:pointer;color:var(--main);font-weight:600;font-size:14px}
+.plist{max-height:280px;overflow:auto;font-size:14px}
+.plist div{padding:6px 0;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.plist button{border:0;background:none;color:var(--warn);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>スピーク帖</h1>
+  <span class="streak" id="streakBadge">連続 0日</span>
+</header>
+
+<main>
+<!-- ===== 今日 ===== -->
+<section id="v-today">
+  <div class="card">
+    <div class="label">今日のお題</div>
+    <div class="chips" id="catChips"></div>
+    <div id="promptBox"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn ghost" id="nextPrompt">別のお題</button>
+      <button class="btn ghost" id="customToggle">お題を自分で入力</button>
+    </div>
+    <div id="customBox" class="hide" style="margin-top:10px">
+      <textarea id="customText" placeholder="毎朝届くお題などを貼り付け"></textarea>
+      <div class="row" style="margin-top:8px">
+        <label class="small">目標 <input type="number" id="customSec" value="90" min="15" max="300" style="width:80px"> 秒</label>
+        <button class="btn sub" id="customSet">このお題を使う</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">録音（5秒考えてから話す）</div>
+    <div class="timer" id="timer">0:00</div>
+    <div class="bar" id="bar"><i></i></div>
+    <div class="small" id="recState" style="text-align:center;margin-bottom:10px">目標 1:30</div>
+    <button class="btn wide" id="recBtn">録音を始める</button>
+    <div class="takes" id="takes" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <div class="label">セルフチェック（聞き直してから）</div>
+    <div id="checks"></div>
+    <div class="label" style="margin-top:14px">文字起こし・メモ（週1のClaude講評に使います）</div>
+    <textarea id="transcript" placeholder="話した英語を書き出す（キーボードのマイクで音声入力すると早い）。言えなかった表現もメモ。"></textarea>
+    <button class="btn wide" id="saveBtn" style="margin-top:12px">今日の練習を記録する</button>
+    <div class="small" id="saveNote" style="margin-top:6px;text-align:center"></div>
+  </div>
+</section>
+
+<!-- ===== フレーズ ===== -->
+<section id="v-phrase" class="hide">
+  <div class="card">
+    <div class="label">早繰り口回し — 1分で10個以上</div>
+    <div class="chips" id="pCatChips"></div>
+    <div class="timer" id="pTimer">1:00</div>
+    <div class="flash" id="flash">
+      <div class="jp" id="fJp">スタートを押してください</div>
+      <div class="en" id="fEn"></div>
+    </div>
+    <div class="row" id="pStartRow"><button class="btn wide" id="pStart">1分チャレンジを始める</button></div>
+    <div class="row hide" id="pPlayRow" style="justify-content:center">
+      <button class="btn sub" id="pReveal">答えを見る</button>
+      <button class="btn ghost" id="pMiss">詰まった</button>
+      <button class="btn" id="pHit">言えた</button>
+    </div>
+    <div class="small" id="pResult" style="text-align:center;margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <div class="label">詰まったフレーズ（直近）</div>
+    <div id="missList" class="small">まだありません</div>
+  </div>
+  <div class="card">
+    <details>
+      <summary>自分のフレーズを追加・管理</summary>
+      <div style="margin-top:10px">
+        <input type="text" id="addJp" placeholder="日本語（例：期限前返済）">
+        <input type="text" id="addEn" placeholder="英語（例：prepayment）" style="margin-top:6px">
+        <button class="btn sub" id="addPhrase" style="margin-top:8px">追加</button>
+        <div class="plist" id="myPhrases" style="margin-top:10px"></div>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ===== 記録 ===== -->
+<section id="v-log" class="hide">
+  <div class="stats">
+    <div class="stat"><b id="sStreak">0</b><span>連続日数</span></div>
+    <div class="stat"><b id="sWeek">0</b><span>直近7日</span></div>
+    <div class="stat"><b id="sAvg">-</b><span>平均チェック</span></div>
+  </div>
+  <div class="card">
+    <div class="label">直近4週間</div>
+    <div class="cal" id="cal"></div>
+  </div>
+  <div class="card">
+    <div class="label">週1のClaude講評</div>
+    <p class="small" style="margin-top:0">直近7日のお題・文字起こし・チェック結果をまとめてコピーします。Claudeのチャットに貼り付けてください。</p>
+    <button class="btn wide" id="weekCopy">今週の記録をコピー</button>
+    <textarea id="weekText" class="hide" style="margin-top:10px;min-height:160px" readonly></textarea>
+  </div>
+  <div class="card">
+    <div class="label">履歴</div>
+    <div id="history" class="small">まだ記録がありません</div>
+  </div>
+  <div class="card">
+    <div class="label">設定・データ</div>
+    <div class="row">
+      <button class="btn ghost" id="exportBtn">バックアップを書き出す</button>
+      <label class="btn ghost" style="font-weight:700">読み込む<input type="file" id="importFile" accept="application/json" class="hide"></label>
+    </div>
+    <p class="small">バックアップは記録とフレーズのみ（録音は含みません）。録音は端末内に直近30回分だけ残し、古いものは自動で消します。</p>
+    <button class="btn danger" id="wipeBtn">すべてのデータを削除</button>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-v="today" class="on"><b>●</b>今日</button>
+  <button data-v="phrase"><b>⇄</b>フレーズ</button>
+  <button data-v="log"><b>▦</b>記録</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ========== お題 ========== */
+const CATS = {work:"仕事", talk:"雑談・意見", drill:"記事ドリル"};
+const PROMPTS = [
+ // --- work ---
+ {c:"work",s:120,en:"Explain what a JOLCO is to an overseas colleague who has never heard of it.",jp:"結論（一言で何か）→仕組み→投資家・借り手それぞれのメリット。2分。"},
+ {c:"work",s:90,en:"Why do Japanese investors put money into JOLCO equity?",jp:"ポイントを1つに絞り、理由→具体例で補足。"},
+ {c:"work",s:90,en:"How is a JOLCO different from a regular operating lease?",jp:"違いを2つ挙げると先に宣言してから、1つずつ説明。"},
+ {c:"work",s:90,en:"What does the arranger do in a JOLCO deal, and why does it matter?",jp:"役割を先に一言で。その後に具体的な仕事を2〜3個。"},
+ {c:"work",s:120,en:"What are the main risks for equity investors in a ship JOLCO?",jp:"リスクを重要度順に。それぞれ「なぜ・どう抑えるか」を一言添える。"},
+ {c:"work",s:90,en:"A client asks why the purchase option price is set at this level. Explain.",jp:"結論→根拠（残価・税効果など）→相手のメリットで締める。"},
+ {c:"work",s:120,en:"Explain how FX risk arises during the placement period of a USD-denominated TK investment, and how you would manage it.",jp:"問題の構造→選択肢→自分の推す案と理由。"},
+ {c:"work",s:90,en:"Describe the difference between a time charter and a bareboat charter.",jp:"誰が船員・運航コストを負うか、で一言で区別してから補足。"},
+ {c:"work",s:120,en:"A regional leasing company wants to invest in ships. Propose how your team could work with them.",jp:"提案の結論→相手のメリット→自社のメリット→次のステップ。"},
+ {c:"work",s:90,en:"What makes a vessel attractive to finance? Give your criteria.",jp:"基準を3つ宣言してから1つずつ。"},
+ {c:"work",s:90,en:"Why are aircraft often seen as good collateral, and what are the limits of that view?",jp:"Certainly..., but... の構造で。but の後に本題と根拠。"},
+ {c:"work",s:90,en:"Your boss asks: should we take on more ship deals next year? Give your view.",jp:"Yes/No を最初の一文で。理由→具体例→もう一度結論。"},
+ {c:"work",s:60,en:"Summarize your view of the shipping market in one minute.",jp:"一文の結論→根拠2つ→リスク1つ。"},
+ {c:"work",s:90,en:"A lessee asks to delay a payment. How do you respond?",jp:"相手の事情への理解→こちらの立場（but）→代替案。"},
+ {c:"work",s:90,en:"Explain to a new team member what our team does and why it matters.",jp:"一言で→具体的な仕事→社内での価値。"},
+ {c:"work",s:120,en:"Describe a deal that taught you something important.",jp:"学び（結論）を先に→その案件のエピソード（過去形）→今どう生きているか。"},
+ {c:"work",s:120,en:"What is the biggest challenge for the JOLCO business over the next five years?",jp:"課題を一つに絞って断言→理由→対策案。"},
+ {c:"work",s:90,en:"Explain what a balloon payment is and why it is common in ship finance.",jp:"定義を一文で→なぜ使われるか→貸し手から見たリスク。"},
+ {c:"work",s:120,en:"An investor says JOLCO is just a tax play. Persuade them otherwise.",jp:"I see your point... But... で立て直し。根拠を厚めに。"},
+ {c:"work",s:90,en:"Explain why a deal needs more time before credit approval.",jp:"結論（あと何が必要か）→理由→いつまでに出せるか。"},
+ // --- talk ---
+ {c:"talk",s:60,en:"How do you usually spend your weekends?",jp:"「たいてい〜」と現在形で結論→例を2つ→なぜ大事か。"},
+ {c:"talk",s:45,en:"What do you do to relieve stress?",jp:"「いくつかある。その一つは〜」→具体例。"},
+ {c:"talk",s:60,en:"Tell me about the area where you live.",jp:"一言で特徴→好きな点→不満な点も一つ。"},
+ {c:"talk",s:60,en:"What is one habit that has improved your life?",jp:"習慣を一言→どう変わったか（具体例）→勧めるか。"},
+ {c:"talk",s:90,en:"Is working from home good for teams? What do you think?",jp:"立場を先に→理由2つ→反対意見への一言。"},
+ {c:"talk",s:90,en:"What should Japanese companies change to attract global talent?",jp:"一番変えるべき点を一つ→理由→具体策。"},
+ {c:"talk",s:60,en:"Tell me about a trip you enjoyed or one you want to take.",jp:"どこ→一番よかった／楽しみな点→エピソード。"},
+ {c:"talk",s:90,en:"How is AI changing the way you work?",jp:"結論→具体例2つ→懸念も一つ。"},
+ {c:"talk",s:90,en:"Should children start learning English at an early age?",jp:"立場→理由→But で条件や限界。"},
+ {c:"talk",s:60,en:"Recommend one place in Tokyo to a first-time visitor.",jp:"場所→理由→行き方や時間帯のコツ。"},
+ {c:"talk",s:60,en:"Recommend a book or show, and say why.",jp:"作品名→一言で魅力→印象に残った場面。"},
+ {c:"talk",s:90,en:"Is it better to be a specialist or a generalist in your career?",jp:"立場→自分の経験を例に→結論をもう一度。"},
+ {c:"talk",s:60,en:"What is the best advice you have ever received?",jp:"アドバイス→誰から・いつ→どう役立ったか。"},
+ {c:"talk",s:60,en:"Cash or cashless: which do you prefer, and why?",jp:"どちらか断言→理由2つ。"},
+ {c:"talk",s:90,en:"What makes a good manager?",jp:"条件を一つに絞る→理由→実例。"},
+ // --- drill（雑誌記事の型） ---
+ {c:"drill",s:15,en:"\"What do you think about this report? Is it good?\"",jp:"ポイント＋補足1つ。good を具体化する。15秒。"},
+ {c:"drill",s:30,en:"Politely ask a team member to work overtime tonight.",jp:"I hate to ask you this, but... →本題→理由。30秒。"},
+ {c:"drill",s:30,en:"Ask a colleague to add a summary to their report, and convince them.",jp:"依頼→相手にとってのメリット（理由）。"},
+ {c:"drill",s:30,en:"A colleague asks how to improve their report. Give one concrete piece of advice.",jp:"PREP。You may want to... / It is important that..."},
+ {c:"drill",s:30,en:"In a promotion interview: \"What is your strength?\"",jp:"強みを断言→少し詳しく→具体的エピソード（過去形）。"},
+ {c:"drill",s:45,en:"Your boss prefers John's idea. Explain why yours is better.",jp:"Certainly, John's plan has strengths. But... →根拠。"},
+ {c:"drill",s:60,en:"\"The new system is too expensive.\" Your boss pushes back. Rebuild your case.",jp:"I understand your concern... But I feel... →根拠。"},
+ {c:"drill",s:60,en:"John's report is too long. Give feedback: good points first, then the issue.",jp:"名前→良い点→The only thing is...（but を使わず）→具体案。"},
+ {c:"drill",s:15,en:"Thank someone for great advice and say how much it helped.",jp:"感謝→どれだけ効いたか（It made a big difference）。"},
+ {c:"drill",s:60,en:"A team member's proposal has a cost problem. Give feedback.",jp:"良い点→One thing we should look at further is...→質問形で締める。"},
+ {c:"drill",s:60,en:"Politely disagree with a client who wants to change the terms.",jp:"理解を示す→こちらの立場→代替案。"},
+ {c:"drill",s:45,en:"Explain a decision you made recently, starting with the conclusion.",jp:"最初の一文が結論。so で引っ張らない。"},
+ {c:"drill",s:45,en:"\"Are you enjoying your work?\" Answer with PREP.",jp:"Point→because→For example→So。"},
+ {c:"drill",s:30,en:"Decline a client's dinner invitation politely and offer an alternative.",jp:"感謝→断り→代替案。"},
+ {c:"drill",s:45,en:"Tell your boss that a deal may be delayed.",jp:"結論（遅れる可能性）→理由→影響と対策。"}
+];
+
+const CHECKS = [
+ "最初の15秒以内に結論を言えた",
+ "結論の後に、理由や具体例で補足した",
+ "so を3回以上使っていない（日本語の順番で話していない）",
+ "but を使ったら、後ろに本題と補足を言えた（使わなければ✓）",
+ "目標時間内に話し切れた",
+ "長い沈黙なく文がつながった"
+];
+
+/* ========== フレーズ ========== */
+const PHRASES = [
+ ["work","日本型オペレーティング・リース（購入選択権付き）","Japanese operating lease with call option (JOLCO)"],
+ ["work","匿名組合出資","tokumei kumiai (TK) equity investment"],
+ ["work","購入選択権","purchase option"],
+ ["work","早期買取オプション","early buyout option"],
+ ["work","残価","residual value"],
+ ["work","減価償却による課税の繰延べ","tax deferral through depreciation"],
+ ["work","借り手（レッシー）","lessee"],
+ ["work","貸し手（レッサー）","lessor"],
+ ["work","特別目的会社","special purpose company (SPC)"],
+ ["work","ノンリコースローン","non-recourse loan"],
+ ["work","用船契約","charter party"],
+ ["work","定期用船","time charter"],
+ ["work","裸用船","bareboat charter"],
+ ["work","船舶抵当権","ship mortgage"],
+ ["work","融資比率","loan-to-value (LTV) ratio"],
+ ["work","最終回の一括返済","balloon payment"],
+ ["work","期限前返済","prepayment"],
+ ["work","財務制限条項・誓約条項","covenants"],
+ ["work","期限の利益喪失事由","event of default"],
+ ["work","為替ヘッジ","FX hedge"],
+ ["work","投資家への販売期間","placement period"],
+ ["work","条件提示書","term sheet"],
+ ["work","与信承認","credit approval"],
+ ["work","案件組成","deal structuring"],
+ ["work","新造船","newbuild vessel"],
+ ["work","中古船","secondhand vessel"],
+ ["work","船価","vessel value"],
+ ["work","担保","collateral / security"],
+ ["work","利回り","yield"],
+ ["work","運航会社","operator"],
+ ["sign","結論から言うと","Let me start with the conclusion."],
+ ["sign","要するに","In short, / The bottom line is"],
+ ["sign","理由は〜だからです","The reason is that..."],
+ ["sign","例えば","For example,"],
+ ["sign","つまり、言い換えると","I mean, / In other words,"],
+ ["sign","確かに〜ですが","Certainly..., but..."],
+ ["sign","一点だけ","The only thing is..."],
+ ["sign","〜が重要です","It's important that..."],
+ ["sign","おっしゃる点はわかります","I see your point."],
+ ["sign","懸念は理解しています","I understand your concern about..."],
+ ["sign","利点がリスクを上回る","The benefits outweigh the risks."],
+ ["sign","もう少し検討すべき点は","One thing we should look at further is..."],
+ ["sign","申し訳ないのですが","I hate to ask you this, but..."],
+ ["sign","〜を検討しましたか","Have you considered...?"],
+ ["sign","大きな違いを生んだ","It made a big difference."]
+];
+
+/* ========== 保存 ========== */
+const LS = "speakcho_v1";
+const isObj=x=>x&&typeof x==="object"&&!Array.isArray(x);
+const DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
+const num=x=>Number.isFinite(+x)?+x:0;
+function cleanSession(s){
+  if(!isObj(s)||!s.id||!DATE_RE.test(String(s.date))) return null;
+  const checks=Array.isArray(s.checks)?s.checks.slice(0,20).map(Boolean):[];
+  return {id:String(s.id),date:String(s.date),cat:String(s.cat||"custom"),prompt:String(s.prompt||""),
+    target:num(s.target)||60,durations:Array.isArray(s.durations)?s.durations.map(num):[],
+    checks,score:checks.filter(Boolean).length,transcript:String(s.transcript||""),
+    audioKeys:Array.isArray(s.audioKeys)?s.audioKeys.map(String):[]};
+}
+function cleanPhrase(p){ return isObj(p)&&p.jp&&p.en?{jp:String(p.jp),en:String(p.en)}:null; }
+function cleanMiss(m){ return isObj(m)&&m.jp&&m.en?{date:String(m.date||""),jp:String(m.jp),en:String(m.en)}:null; }
+function cleanRun(r){ return isObj(r)?{date:String(r.date||""),cat:String(r.cat||""),hit:num(r.hit),miss:num(r.miss)}:null; }
+const arr=(a,f)=>Array.isArray(a)?a.map(f).filter(Boolean):[];
+function load(){
+  try{
+    const d = JSON.parse(localStorage.getItem(LS)||"{}")||{};
+    return {sessions:arr(d.sessions,cleanSession),myPhrases:arr(d.myPhrases,cleanPhrase),
+      phraseRuns:arr(d.phraseRuns,cleanRun),misses:arr(d.misses,cleanMiss)};
+  }catch(e){ return {sessions:[],myPhrases:[],phraseRuns:[],misses:[]}; }
+}
+let DB = load();
+function save(){
+  try{ localStorage.setItem(LS, JSON.stringify(DB)); return true; }
+  catch(e){ toast("保存できませんでした（容量不足の可能性）"); return false; }
+}
+
+/* IndexedDB（録音） */
+const IDB_NAME="speakcho_audio", STORE="audio";
+let idbP=null;
+function idb(){
+  if(idbP) return idbP;
+  idbP = new Promise((res,rej)=>{
+    if(!("indexedDB" in window)) return rej(new Error("no idb"));
+    const r=indexedDB.open(IDB_NAME,1);
+    r.onupgradeneeded=()=>r.result.createObjectStore(STORE);
+    r.onsuccess=()=>res(r.result); r.onerror=()=>{idbP=null;rej(r.error);};
+  });
+  return idbP;
+}
+async function audioPut(key,blob){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction(STORE,"readwrite");t.objectStore(STORE).put(blob,key);t.oncomplete=()=>res();t.onerror=()=>rej(t.error);});}
+async function audioGet(key){const d=await idb();return new Promise((res,rej)=>{const r=d.transaction(STORE).objectStore(STORE).get(key);r.onsuccess=()=>res(r.result||null);r.onerror=()=>rej(r.error);});}
+async function audioDel(key){const d=await idb();return new Promise((res)=>{const t=d.transaction(STORE,"readwrite");t.objectStore(STORE).delete(key);t.oncomplete=()=>res();t.onerror=()=>res();});}
+async function audioClear(){try{const d=await idb();await new Promise(res=>{const t=d.transaction(STORE,"readwrite");t.objectStore(STORE).clear();t.oncomplete=()=>res();t.onerror=()=>res();});}catch(e){}}
+const KEEP_AUDIO=30;
+async function pruneAudio(){
+  const withAudio = DB.sessions.filter(s=>s.audioKeys&&s.audioKeys.length);
+  const old = withAudio.slice(0, Math.max(0, withAudio.length-KEEP_AUDIO));
+  for(const s of old){ for(const k of s.audioKeys){ await audioDel(k); } s.audioKeys=[]; }
+  if(old.length) save();
+}
+
+/* ========== 日付 ========== */
+function ymd(d){const z=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate());}
+function today(){return ymd(new Date());}
+function dayIndex(d){return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function fmt(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
+
+/* ========== 状態 ========== */
+const catOrder=["work","talk","drill"];
+let di=dayIndex(new Date());
+let cur = {cat: catOrder[di%3], idx: 0, custom: null};
+function pool(c){return PROMPTS.filter(p=>p.c===c);}
+cur.idx = di % pool(cur.cat).length;
+function currentPrompt(){ return cur.custom || pool(cur.cat)[cur.idx % pool(cur.cat).length]; }
+
+let takes=[]; // {blob,url,sec}
+let mediaRec=null, stream=null, tick=null, phase="idle", t0=0;
+
+/* ========== 描画：今日 ========== */
+function renderCats(){
+  const el=document.getElementById("catChips");
+  el.innerHTML = Object.keys(CATS).map(k=>`<button class="chip ${(!cur.custom&&cur.cat===k)?"on":""}" data-c="${k}">${CATS[k]}</button>`).join("")
+    + (cur.custom?`<button class="chip on">自分のお題</button>`:"");
+  el.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{
+    if(phase!=="idle") return;
+    cur.custom=null; cur.cat=b.dataset.c; cur.idx = di % pool(cur.cat).length; resetSession(); renderToday();
+  });
+}
+function renderPrompt(){
+  const p=currentPrompt();
+  document.getElementById("promptBox").innerHTML =
+    `<div class="prompt-en">${esc(p.en)}</div>`+
+    (p.jp?`<div class="hint">${esc(p.jp)}</div>`:"")+
+    `<div class="small" style="margin-top:8px">目標 ${fmt(p.s)}</div>`;
+  document.getElementById("recState").textContent = "目標 "+fmt(p.s);
+}
+function renderChecks(){
+  document.getElementById("checks").innerHTML = CHECKS.map((c,i)=>
+    `<label class="check"><input type="checkbox" data-i="${i}"><span>${esc(c)}</span></label>`).join("");
+}
+function renderTakes(){
+  document.getElementById("takes").innerHTML = takes.map((t,i)=>
+    `<div class="take"><div class="small">Take ${i+1}（${fmt(t.sec)}）</div><audio controls preload="metadata" src="${t.url}"></audio></div>`).join("");
+}
+function renderSaved(){
+  const done = DB.sessions.some(s=>s.date===today());
+  document.getElementById("saveNote").textContent = done ? "今日はもう記録済みです（追加で記録もできます）" : "";
+}
+function renderToday(){ renderCats(); renderPrompt(); renderSaved(); }
+function resetSession(){
+  takes.forEach(t=>URL.revokeObjectURL(t.url)); takes=[];
+  renderTakes(); renderChecks();
+  document.getElementById("transcript").value="";
+  setTimer(0,"");
+}
+
+document.getElementById("nextPrompt").onclick=()=>{
+  if(phase!=="idle") return;
+  if(cur.custom){cur.custom=null;}
+  else cur.idx=(cur.idx+1)%pool(cur.cat).length;
+  resetSession(); renderToday();
+};
+document.getElementById("customToggle").onclick=()=>document.getElementById("customBox").classList.toggle("hide");
+document.getElementById("customSet").onclick=()=>{
+  const t=document.getElementById("customText").value.trim();
+  if(!t){toast("お題を入力してください");return;}
+  let s=parseInt(document.getElementById("customSec").value,10); if(!(s>=15&&s<=300)) s=90;
+  cur.custom={c:"custom",s,en:t,jp:""};
+  document.getElementById("customBox").classList.add("hide");
+  resetSession(); renderToday(); toast("お題をセットしました");
+};
+
+/* ========== 録音 ========== */
+function setTimer(sec,mode){
+  const p=currentPrompt();
+  const el=document.getElementById("timer");
+  el.textContent = mode==="think" ? String(Math.ceil(sec)) : fmt(sec);
+  el.className="timer "+(mode||"");
+  const bar=document.getElementById("bar");
+  const ratio = mode==="recording" ? Math.min(1, sec/p.s) : 0;
+  bar.querySelector("i").style.width=(ratio*100)+"%";
+  bar.classList.toggle("over", mode==="recording" && sec>p.s);
+}
+function pickMime(){
+  if(!window.MediaRecorder) return "";
+  for(const m of ["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg"]){
+    try{ if(MediaRecorder.isTypeSupported(m)) return m; }catch(e){}
+  }
+  return "";
+}
+const recBtn=document.getElementById("recBtn");
+recBtn.onclick=async()=>{
+  if(phase==="recording"){ stopRec(); return; }
+  if(phase==="think"){ cancelThink(); return; }
+  if(phase!=="idle") return;
+  if(!navigator.mediaDevices||!window.MediaRecorder){ toast("この端末では録音できません"); return; }
+  phase="starting";
+  try{ stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ phase="idle"; toast("マイクの使用が許可されていません"); return; }
+  phase="think"; recBtn.textContent="やめる"; recBtn.className="btn sub wide";
+  document.getElementById("recState").textContent="考える時間（5秒）";
+  t0=Date.now();
+  tick=setInterval(()=>{
+    const left=5-(Date.now()-t0)/1000;
+    if(left<=0){ clearInterval(tick); startRec(); } else setTimer(left,"think");
+  },100);
+  setTimer(5,"think");
+};
+function cancelThink(){ clearInterval(tick); releaseStream(); phase="idle"; resetRecUI(); }
+function releaseStream(){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } }
+function resetRecUI(){
+  recBtn.textContent = takes.length? "もう一度録音する（言い直し）" : "録音を始める";
+  recBtn.className="btn wide";
+  document.getElementById("recState").textContent="目標 "+fmt(currentPrompt().s);
+  setTimer(0,"");
+}
+function startRec(){
+  const mime=pickMime(); const chunks=[];
+  try{ mediaRec = mime? new MediaRecorder(stream,{mimeType:mime}) : new MediaRecorder(stream); }
+  catch(e){ toast("録音を開始できません"); releaseStream(); phase="idle"; resetRecUI(); return; }
+  mediaRec.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); };
+  mediaRec.onstop=()=>{
+    const sec=(Date.now()-t0)/1000;
+    const blob=new Blob(chunks,{type:mediaRec.mimeType||mime||"audio/webm"});
+    releaseStream();
+    if(blob.size){ takes.push({blob,url:URL.createObjectURL(blob),sec}); renderTakes(); }
+    phase="idle"; resetRecUI();
+    document.getElementById("recState").textContent = "Take "+takes.length+"："+fmt(sec)+"（目標 "+fmt(currentPrompt().s)+"）";
+  };
+  mediaRec.start();
+  phase="recording"; t0=Date.now();
+  recBtn.textContent="録音を止める"; recBtn.className="btn rec wide";
+  document.getElementById("recState").textContent="話してください";
+  tick=setInterval(()=>{
+    const sec=(Date.now()-t0)/1000; setTimer(sec,"recording");
+    if(sec>=300) stopRec();
+  },200);
+}
+function stopRec(){ clearInterval(tick); if(mediaRec&&mediaRec.state!=="inactive") mediaRec.stop(); }
+
+/* ========== 記録 ========== */
+document.getElementById("saveBtn").onclick=async()=>{
+  if(phase!=="idle"){ toast("録音を止めてから記録してください"); return; }
+  const checks=[...document.querySelectorAll("#checks input")].map(i=>i.checked);
+  const transcript=document.getElementById("transcript").value.trim();
+  if(!takes.length && !transcript){ toast("録音か文字起こしのどちらかが必要です"); return; }
+  const p=currentPrompt();
+  const id = "s"+Date.now();
+  const audioKeys=[];
+  for(let i=0;i<takes.length;i++){
+    const k=id+"_"+i;
+    try{ await audioPut(k,takes[i].blob); audioKeys.push(k); }catch(e){}
+  }
+  DB.sessions.push({id,date:today(),cat:p.c,prompt:p.en,target:p.s,
+    durations:takes.map(t=>Math.round(t.sec)),checks,score:checks.filter(Boolean).length,
+    transcript,audioKeys});
+  if(audioKeys.length<takes.length) toast("録音の一部を保存できませんでした");
+  if(!save()){ DB.sessions.pop(); for(const k of audioKeys) await audioDel(k); return; }
+  {
+    await pruneAudio();
+    if(audioKeys.length>=takes.length) toast("記録しました。連続 "+streak()+"日");
+    resetSession(); renderSaved(); renderHeader();
+  }
+};
+
+/* ========== 集計 ========== */
+function daysSet(){ return new Set(DB.sessions.map(s=>s.date)); }
+function streak(){
+  const set=daysSet(); let d=new Date(); let n=0;
+  if(!set.has(ymd(d))) d=addDays(d,-1);
+  while(set.has(ymd(d))){ n++; d=addDays(d,-1); }
+  return n;
+}
+function lastNDays(n){ const from=ymd(addDays(new Date(),-(n-1))); return DB.sessions.filter(s=>s.date>=from); }
+function renderHeader(){ document.getElementById("streakBadge").textContent="連続 "+streak()+"日"; }
+
+function renderLog(){
+  document.getElementById("sStreak").textContent=streak();
+  const wk=lastNDays(7);
+  document.getElementById("sWeek").textContent=new Set(wk.map(s=>s.date)).size+"日";
+  document.getElementById("sAvg").textContent = wk.length ? (wk.reduce((a,s)=>a+s.score,0)/wk.length).toFixed(1)+"/"+CHECKS.length : "-";
+  // calendar: 28 days, Monday start alignment not needed; show last 28 days
+  const cnt={}; DB.sessions.forEach(s=>cnt[s.date]=(cnt[s.date]||0)+1);
+  let html=""; const t=today();
+  for(let i=27;i>=0;i--){
+    const d=addDays(new Date(),-i), k=ymd(d), c=cnt[k]||0;
+    html+=`<div class="${c?"d"+Math.min(3,c):""} ${k===t?"today":""}">${d.getDate()}</div>`;
+  }
+  document.getElementById("cal").innerHTML=html;
+  const h=document.getElementById("history");
+  if(!DB.sessions.length){ h.textContent="まだ記録がありません"; return; }
+  h.innerHTML = DB.sessions.slice().reverse().slice(0,60).map(s=>
+    `<div class="hist"><div><span class="tag">${esc(CATS[s.cat]||"自分のお題")}</span><span class="small">${esc(s.date)}・チェック ${s.score}/${CHECKS.length}${s.durations&&s.durations.length?"・"+s.durations.map(fmt).join(" / "):""}</span></div>
+     <div class="t">${esc(s.prompt)}</div>
+     ${s.transcript?`<details><summary>文字起こし</summary><div style="white-space:pre-wrap;margin-top:6px">${esc(s.transcript)}</div></details>`:""}
+     ${s.audioKeys&&s.audioKeys.length?`<button class="btn ghost" style="padding:6px 10px;margin-top:6px;font-size:13px" data-play="${esc(s.id)}">録音を聞く</button><div id="pl_${esc(s.id)}"></div>`:""}
+     <button class="btn ghost" style="padding:6px 10px;margin-top:6px;font-size:13px;color:var(--warn)" data-del="${esc(s.id)}">削除</button></div>`).join("");
+  h.querySelectorAll("[data-play]").forEach(b=>b.onclick=async()=>{
+    const s=DB.sessions.find(x=>x.id===b.dataset.play); const box=document.getElementById("pl_"+s.id);
+    box.querySelectorAll("audio").forEach(a=>URL.revokeObjectURL(a.src)); box.innerHTML="";
+    for(const k of s.audioKeys){ try{ const blob=await audioGet(k); if(blob){ const a=document.createElement("audio"); a.controls=true; a.src=URL.createObjectURL(blob); a.style.width="100%"; box.appendChild(a);} }catch(e){} }
+    if(!box.children.length) box.textContent="録音が見つかりません";
+  });
+  h.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("この記録を削除しますか？")) return;
+    const i=DB.sessions.findIndex(x=>x.id===b.dataset.del); if(i<0) return;
+    for(const k of (DB.sessions[i].audioKeys||[])) await audioDel(k);
+    DB.sessions.splice(i,1); save(); renderLog(); renderHeader(); renderSaved();
+  });
+}
+
+function weekText(){
+  const wk=lastNDays(7);
+  const lines=[];
+  lines.push("以下は私の直近7日間の英語スピーキング練習の記録です。講評をお願いします。");
+  lines.push("見てほしい点：①結論を最初に言えているか ②結論→補足（理由・具体例）の構造 ③so の多用や日本語的な語順 ④but の使い方 ⑤より自然な言い回し。最後に、来週重点的に直す点を1つに絞って示してください。");
+  lines.push("");
+  lines.push(`練習日数：${new Set(wk.map(s=>s.date)).size}/7日、平均セルフチェック：${wk.length?(wk.reduce((a,s)=>a+s.score,0)/wk.length).toFixed(1):"-"}/${CHECKS.length}`);
+  wk.forEach((s,n)=>{
+    lines.push("");
+    lines.push(`■${n+1}. ${s.date}［${CATS[s.cat]||"自分のお題"}］目標${fmt(s.target)}${s.durations&&s.durations.length?"／実績"+s.durations.map(fmt).join(", "):""}`);
+    lines.push("お題："+s.prompt);
+    const ng=CHECKS.filter((c,i)=>!s.checks[i]);
+    lines.push("できなかったチェック："+(ng.length?ng.join("／"):"なし"));
+    lines.push("文字起こし："+(s.transcript||"（なし）"));
+  });
+  const miss=DB.misses.slice(-15).map(m=>m.jp+" → "+m.en);
+  if(miss.length){ lines.push(""); lines.push("フレーズ練習で詰まったもの："); miss.forEach(m=>lines.push("・"+m)); }
+  return lines.join("\n");
+}
+document.getElementById("weekCopy").onclick=async()=>{
+  const ta=document.getElementById("weekText");
+  if(!lastNDays(7).length){ toast("直近7日の記録がありません"); return; }
+  const txt=weekText(); ta.value=txt; ta.classList.remove("hide");
+  try{ await navigator.clipboard.writeText(txt); toast("コピーしました。Claudeに貼り付けてください"); }
+  catch(e){ ta.focus(); ta.select(); toast("下の欄を長押ししてコピーしてください"); }
+};
+
+/* バックアップ */
+document.getElementById("exportBtn").onclick=async()=>{
+  const data={app:"speakcho",version:1,exportedAt:new Date().toISOString(),
+    sessions:DB.sessions.map(s=>({...s,audioKeys:[]})),myPhrases:DB.myPhrases,phraseRuns:DB.phraseRuns,misses:DB.misses};
+  const json=JSON.stringify(data,null,1), name="speakcho-backup-"+today()+".json";
+  try{
+    const file=new File([json],name,{type:"application/json"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:name}); return; }
+  }catch(e){ if(e&&e.name==="AbortError") return; }
+  const url=URL.createObjectURL(new Blob([json],{type:"application/json"}));
+  const a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
+};
+document.getElementById("importFile").onchange=async(e)=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{
+    const d=JSON.parse(await f.text());
+    if(!isObj(d)||d.app!=="speakcho"||!Array.isArray(d.sessions)) throw new Error();
+    if(!confirm("バックアップを読み込みます。同じ記録は重複させず、足りない分だけ追加します。よろしいですか？")) return;
+    const before=JSON.stringify(DB);
+    const ids=new Set(DB.sessions.map(s=>s.id));
+    arr(d.sessions,cleanSession).forEach(s=>{ if(!ids.has(s.id)){ s.audioKeys=[]; DB.sessions.push(s); ids.add(s.id); } });
+    DB.sessions.sort((a,b)=>a.id<b.id?-1:1);
+    const ex=new Set(DB.myPhrases.map(p=>p.jp+"|"+p.en));
+    arr(d.myPhrases,cleanPhrase).forEach(p=>{ const k=p.jp+"|"+p.en; if(!ex.has(k)){ DB.myPhrases.push(p); ex.add(k);} });
+    const er=new Set(DB.phraseRuns.map(r=>[r.date,r.cat,r.hit,r.miss].join("|")));
+    arr(d.phraseRuns,cleanRun).forEach(r=>{ const k=[r.date,r.cat,r.hit,r.miss].join("|"); if(!er.has(k)){ DB.phraseRuns.push(r); er.add(k);} });
+    DB.phraseRuns=DB.phraseRuns.slice(-200);
+    const em=new Set(DB.misses.map(m=>m.date+"|"+m.jp+"|"+m.en));
+    arr(d.misses,cleanMiss).forEach(m=>{ const k=m.date+"|"+m.jp+"|"+m.en; if(!em.has(k)){ DB.misses.push(m); em.add(k);} });
+    DB.misses=DB.misses.slice(-100);
+    if(!save()){ DB=JSON.parse(before); return; }
+    renderLog(); renderHeader(); renderMy(); renderMiss(); renderSaved(); toast("読み込みました");
+  }catch(err){ toast("読み込めませんでした（形式が違います）"); }
+  finally{ e.target.value=""; }
+};
+document.getElementById("wipeBtn").onclick=async()=>{
+  if(!confirm("記録・フレーズ・録音をすべて削除します。元に戻せません。よろしいですか？")) return;
+  if(!confirm("本当に削除しますか？")) return;
+  DB={sessions:[],myPhrases:[],phraseRuns:[],misses:[]}; save(); await audioClear();
+  renderLog(); renderHeader(); renderMy(); renderMiss(); renderSaved(); toast("削除しました");
+};
+
+/* ========== フレーズ練習 ========== */
+const PCATS={work:"仕事の用語",sign:"つなぎの表現",mine:"自分のフレーズ",all:"全部"};
+let pcat="all", pdeck=[], ppos=0, phit=0, pmiss=[], ptimer=null, pt0=0, prunning=false, pLock=false, pNextT=null;
+function phrasePool(c){
+  const base=PHRASES.map(p=>({c:p[0],jp:p[1],en:p[2]}));
+  const mine=DB.myPhrases.map(p=>({c:"mine",jp:p.jp,en:p.en}));
+  const all=base.concat(mine);
+  return c==="all"?all:all.filter(p=>p.c===c);
+}
+function renderPCats(){
+  const el=document.getElementById("pCatChips");
+  el.innerHTML=Object.keys(PCATS).map(k=>`<button class="chip ${pcat===k?"on":""}" data-pc="${k}">${PCATS[k]}</button>`).join("");
+  el.querySelectorAll("[data-pc]").forEach(b=>b.onclick=()=>{ if(prunning) return; pcat=b.dataset.pc; renderPCats(); });
+}
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function showCard(){
+  if(ppos>=pdeck.length){ pdeck=pdeck.concat(shuffle(pdeck.slice())); }
+  const p=pdeck[ppos];
+  document.getElementById("fJp").textContent=p.jp;
+  document.getElementById("fEn").textContent="";
+}
+document.getElementById("pStart").onclick=()=>{
+  const pool=phrasePool(pcat);
+  if(!pool.length){ toast("フレーズがありません"); return; }
+  clearTimeout(pNextT); pLock=false;
+  pdeck=shuffle(pool.slice()); ppos=0; phit=0; pmiss=[]; prunning=true;
+  document.getElementById("pStartRow").classList.add("hide");
+  document.getElementById("pPlayRow").classList.remove("hide");
+  document.getElementById("pResult").textContent="英語を声に出して言ってから、言えた／詰まったを押す";
+  showCard(); pt0=Date.now();
+  ptimer=setInterval(()=>{
+    const left=60-(Date.now()-pt0)/1000;
+    document.getElementById("pTimer").textContent=fmt(Math.max(0,left));
+    if(left<=0) endPhrase();
+  },200);
+};
+document.getElementById("pReveal").onclick=()=>{ if(prunning&&!pLock) document.getElementById("fEn").textContent=pdeck[ppos].en; };
+document.getElementById("pHit").onclick=()=>{ if(!prunning||pLock) return; phit++; ppos++; showCard(); };
+document.getElementById("pMiss").onclick=()=>{
+  if(!prunning||pLock) return;
+  const p=pdeck[ppos]; pmiss.push(p); document.getElementById("fEn").textContent=p.en; pLock=true;
+  pNextT=setTimeout(()=>{ pLock=false; if(prunning){ ppos++; showCard(); } },900);
+};
+function endPhrase(){
+  clearInterval(ptimer); clearTimeout(pNextT); pLock=false; prunning=false;
+  document.getElementById("pTimer").textContent="1:00";
+  document.getElementById("pStartRow").classList.remove("hide");
+  document.getElementById("pPlayRow").classList.add("hide");
+  document.getElementById("fJp").textContent = phit>=10?"目標クリア":"あと少し";
+  document.getElementById("fEn").textContent = "言えた "+phit+"個 ／ 詰まった "+pmiss.length+"個";
+  const best=Math.max(phit,...DB.phraseRuns.map(r=>r.hit||0),0);
+  document.getElementById("pResult").textContent="自己ベスト "+best+"個（目標 10個）";
+  DB.phraseRuns.push({date:today(),cat:pcat,hit:phit,miss:pmiss.length}); DB.phraseRuns=DB.phraseRuns.slice(-200);
+  pmiss.forEach(p=>DB.misses.push({date:today(),jp:p.jp,en:p.en})); DB.misses=DB.misses.slice(-100);
+  save(); renderMiss();
+}
+function renderMiss(){
+  const el=document.getElementById("missList");
+  const m=DB.misses.slice(-12).reverse();
+  el.innerHTML = m.length ? m.map(x=>`<div style="padding:4px 0;border-top:1px solid var(--line)">${esc(x.jp)} → <b>${esc(x.en)}</b></div>`).join("") : "まだありません";
+}
+function renderMy(){
+  const el=document.getElementById("myPhrases");
+  el.innerHTML = DB.myPhrases.length ? DB.myPhrases.map((p,i)=>`<div><span>${esc(p.jp)} → ${esc(p.en)}</span><button data-mi="${i}">削除</button></div>`).join("") : '<span class="small">まだありません</span>';
+  el.querySelectorAll("[data-mi]").forEach(b=>b.onclick=()=>{ DB.myPhrases.splice(+b.dataset.mi,1); save(); renderMy(); });
+}
+document.getElementById("addPhrase").onclick=()=>{
+  const jp=document.getElementById("addJp").value.trim(), en=document.getElementById("addEn").value.trim();
+  if(!jp||!en){ toast("日本語と英語の両方を入力してください"); return; }
+  DB.myPhrases.push({jp,en}); save(); renderMy();
+  document.getElementById("addJp").value=""; document.getElementById("addEn").value=""; toast("追加しました");
+};
+
+/* ========== 画面切替 ========== */
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  if(prunning && b.dataset.v!=="phrase"){ endPhrase(); }
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
+  ["today","phrase","log"].forEach(v=>document.getElementById("v-"+v).classList.toggle("hide",v!==b.dataset.v));
+  if(b.dataset.v==="log") renderLog();
+  window.scrollTo(0,0);
+});
+
+let toastT=null;
+function toast(m){ const t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2200); }
+
+/* 日付が変わってから再開したとき */
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState!=="visible") return;
+  const nd=dayIndex(new Date());
+  if(nd!==di){
+    di=nd;
+    if(phase==="idle"&&!cur.custom){ cur.cat=catOrder[di%3]; cur.idx=di%pool(cur.cat).length; resetSession(); }
+    renderToday(); renderHeader();
+    if(!document.getElementById("v-log").classList.contains("hide")) renderLog();
+  }
+});
+
+/* 起動 */
+renderToday(); renderChecks(); renderHeader(); renderPCats(); renderMiss(); renderMy();
+if("serviceWorker" in navigator){ window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{})); }
+</script>
+</body>
+</html>
